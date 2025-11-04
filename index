@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Hasil AAT</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Menggunakan Font Inter untuk estetika yang bersih dan profesional */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc; /* Off-white background */
+        }
+        /* Styling untuk mode Print */
+        @media print {
+            body {
+                background-color: white !important;
+            }
+            #login-page, .print-hidden {
+                display: none !important;
+            }
+            #dashboard-page {
+                display: block !important;
+                padding: 0;
+            }
+            .max-w-4xl, .mx-auto, .p-8 {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            /* Hapus header/footer saat print */
+            header, footer, .quote-section {
+                display: none !important;
+            }
+            /* Tampilkan data hasil saja */
+            #student-result {
+                border: 1px solid #ccc;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="print-hidden bg-slate-900 shadow-lg">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
+            <h1 class="text-2xl font-extrabold text-teal-400">Sistem Hasil AAT</h1>
+            <p class="text-sm text-gray-400">Asesmen Akhir Tahun | Data Siswa</p>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow flex items-center justify-center p-4">
+
+        <!-- Login Page (Default View) -->
+        <div id="login-page" class="w-full max-w-sm bg-white p-8 rounded-xl shadow-2xl transition-all duration-300">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Selamat Datang</h2>
+            <p class="text-sm text-gray-500 mb-8 text-center">Silakan Masuk untuk Melihat Hasil Asesmen Anda.</p>
+
+            <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4" role="alert">
+                <strong class="font-bold">Gagal!</strong>
+                <span class="block sm:inline"> Username atau Password salah.</span>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-6">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-1">Username (Nama Lengkap)</label>
+                    <input type="text" id="username" required autocomplete="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150" placeholder="Masukkan Nama Lengkap Anda">
+                </div>
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="password" required autocomplete="current-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150" placeholder="Masukkan Password Anda">
+                </div>
+                <button type="submit" class="w-full py-3 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-md transition duration-200 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-teal-500 focus:ring-opacity-50">
+                    Masuk
+                </button>
+            </form>
+        </div>
+
+        <!-- Dashboard Page (Hidden by Default) -->
+        <div id="dashboard-page" class="hidden w-full max-w-4xl bg-white p-8 rounded-xl shadow-2xl" style="min-height: 500px;">
+            <div class="print-hidden flex justify-between items-center mb-6 border-b pb-4">
+                <h2 class="text-3xl font-bold text-gray-800">Hasil Asesmen Akhir Tahun</h2>
+                <button onclick="handleLogout()" class="text-sm text-red-600 hover:text-red-800 font-medium transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3v-4a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    Keluar
+                </button>
+            </div>
+
+            <!-- Bagian Hasil Siswa -->
+            <div id="student-result">
+                <h3 class="text-xl font-semibold text-teal-700 mb-4">Laporan Hasil AAT</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 text-gray-700">
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <span class="block text-sm font-medium text-gray-500">Nama Siswa:</span>
+                        <span id="display-name" class="text-lg font-bold"></span>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <span class="block text-sm font-medium text-gray-500">Kelas:</span>
+                        <span id="display-class" class="text-lg font-bold"></span>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <span class="block text-sm font-medium text-gray-500">Score AAT:</span>
+                        <span id="display-score" class="text-2xl font-extrabold text-teal-600"></span>
+                    </div>
+                    <div class="p-3 rounded-lg border-2" id="keterangan-box">
+                        <span class="block text-sm font-medium text-gray-600">Keterangan:</span>
+                        <span id="display-status" class="text-xl font-bold uppercase"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="print-hidden flex space-x-4 justify-start mt-8">
+                <button onclick="handlePrint()" class="flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md transition duration-150 transform hover:scale-[1.02] focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-opacity-50">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm-5-8h14M12 9v6" />
+                    </svg>
+                    Cetak Laporan
+                </button>
+                <button onclick="showHelp()" class="flex items-center px-6 py-3 bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold rounded-lg shadow-md transition duration-150 transform hover:scale-[1.02] focus:outline-none focus:ring-4 focus:ring-gray-400 focus:ring-opacity-50">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9.247a1 1 0 01.792.213L13.11 13.9a1 1 0 01-.792 1.547l-4.09-1.9a1 1 0 01-.792-1.547l4.09-1.9a1 1 0 01.792-.213zM12 21a9 9 0 100-18 9 9 0 000 18z" />
+                    </svg>
+                    Bantuan
+                </button>
+            </div>
+
+            <!-- Bagian Quote (Inspirasi) -->
+            <div class="quote-section mt-12 p-6 bg-gray-100 rounded-xl shadow-inner">
+                <h4 class="text-lg font-semibold text-gray-700 mb-3 border-b pb-2">Semangat Belajar & Pendidikan</h4>
+                <blockquote id="quote-text" class="italic text-gray-600 text-md leading-relaxed">
+                    <!-- Quote akan diisi oleh JS -->
+                </blockquote>
+                <p id="quote-author" class="mt-2 text-right font-medium text-teal-600"></p>
+            </div>
+        </div>
+
+        <!-- Modal Bantuan (Help) -->
+        <div id="help-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 md:p-8 rounded-xl max-w-lg w-full shadow-2xl">
+                <h3 class="text-2xl font-bold text-teal-700 mb-4">Pusat Bantuan</h3>
+                <p class="text-gray-700 mb-4">Selamat datang di Sistem Informasi Hasil AAT. Berikut adalah panduan singkat:</p>
+                <ul class="list-disc list-inside space-y-2 text-gray-600 ml-4">
+                    <li><strong class="font-semibold">Login:</strong> Gunakan Nama Lengkap Anda (sesuai data yang diberikan) sebagai Username dan Password.</li>
+                    <li><strong class="font-semibold">Laporan:</strong> Setelah login, Anda akan melihat data Kelas, Score, dan Keterangan Lulus/Tidak Lulus.</li>
+                    <li><strong class="font-semibold">Cetak Laporan:</strong> Gunakan tombol "Cetak Laporan" untuk mencetak hasil ini sebagai bukti fisik.</li>
+                    <li><strong class="font-semibold">Logout:</strong> Pastikan Anda keluar (*Logout*) setelah selesai menggunakan sistem.</li>
+                </ul>
+                <div class="mt-6 text-sm text-gray-500 border-t pt-4">
+                    <p>Jika Anda mengalami masalah teknis atau ada perbedaan data, silakan hubungi Koordinator IT/Staff Kurikulum.</p>
+                </div>
+                <button onclick="hideHelp()" class="mt-6 w-full py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">
+                    Tutup
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="print-hidden bg-slate-900 mt-auto">
+        <div class="max-w-7xl mx-auto py-3 px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-400">
+            &copy; 2025 Sistem Informasi Pendidikan. Dikelola oleh Tim Kurikulum dan IT.
+        </div>
+    </footer>
+
+    <script>
+        // Data Siswa yang sudah diparsing dari CSV yang Anda lampirkan
+        // Struktur: { "USERNAME": { password: "PASSWORD", kelas: "KELAS", score: SCORE, keterangan: "KETERANGAN" } }
+        const rawStudentData = [
+            // Subset data dari CSV AAT XII (2425)-GEOGRAFI-grades (1).xlsx - AAT XII (24 25) GEOGRAFI.csv
+            { username: "ADELIA DIAN FATMA", password: "ADELIA DIAN FATMA", kelas: "XII 1", score: 53, keterangan: "TIDAK LULUS" },
+            { username: "AHMAD RAYSHAN", password: "AHMAD RAYSHAN", kelas: "XII 1", score: 58, keterangan: "TIDAK LULUS" },
+            { username: "AISHA KIRANIA PUSPA DEWI", password: "AISHA KIRANIA PUSPA DEWI", kelas: "XII 1", score: 63, keterangan: "TIDAK LULUS" },
+            { username: "ALVIAN ZEENRI", password: "ALVIAN ZEENRI", kelas: "XII 1", score: 73, keterangan: "LULUS" },
+            { username: "MUHAMMAD GALIH PRAKOSO", password: "MUHAMMAD GALIH PRAKOSO", kelas: "XII 8", score: 55, keterangan: "TIDAK LULUS" },
+            { username: "NADYA SHAFIRA RAMADHANI", password: "NADYA SHAFIRA RAMADHANI", kelas: "XII 8", score: 83, keterangan: "LULUS" },
+            { username: "MUHAMMAD RAFFA ARARYA ARIEF", password: "MUHAMMAD RAFFA ARARYA ARIEF", kelas: "XII 8", score: 83, keterangan: "LULUS" },
+            { username: "AURELIA CHEYSYA PUTRI", password: "AURELIA CHEYSYA PUTRI", kelas: "XII 1", score: 90, keterangan: "LULUS" },
+            { username: "FERDIARRIZQY RAMADHAN DEDDY", password: "FERDIARRIZQY RAMADHAN DEDDY", kelas: "XII 8", score: 53, keterangan: "TIDAK LULUS" },
+        ];
+
+        const studentData = {};
+        rawStudentData.forEach(s => {
+            // Mengubah username menjadi huruf kapital untuk perbandingan case-insensitive saat login
+            studentData[s.username.toUpperCase()] = s;
+        });
+
+        // Daftar Quotes tentang semangat belajar dan pendidikan
+        const quotes = [
+            {
+                text: "Pendidikan adalah senjata paling mematikan di dunia, karena dengan pendidikan Anda dapat mengubah dunia.",
+                author: "Nelson Mandela"
+            },
+            {
+                text: "Tujuan pendidikan adalah mengubah cermin menjadi jendela.",
+                author: "Sydney J. Harris"
+            },
+            {
+                text: "Akar pendidikan itu pahit, tapi buahnya manis.",
+                author: "Aristoteles"
+            },
+            {
+                text: "Belajar adalah proses tiada akhir, ia adalah harta karun yang akan mengikuti pemiliknya kemana pun ia pergi.",
+                author: "Pepatah Tiongkok"
+            },
+            {
+                text: "Jangan pernah berhenti belajar, karena hidup tak pernah berhenti mengajarkan.",
+                author: "Anonim"
+            }
+        ];
+
+        let loggedInStudent = null;
+
+        // Fungsi yang dijalankan saat halaman dimuat
+        window.onload = function() {
+            // Tampilkan quote acak saat halaman dimuat
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('quote-text').textContent = `"${randomQuote.text}"`;
+            document.getElementById('quote-author').textContent = `— ${randomQuote.author}`;
+        };
+
+        // --- Fungsi Login ---
+        function handleLogin(event) {
+            event.preventDefault(); // Mencegah form submit default
+
+            const usernameInput = document.getElementById('username').value.trim().toUpperCase();
+            const passwordInput = document.getElementById('password').value.trim();
+            const errorMessage = document.getElementById('error-message');
+
+            const student = studentData[usernameInput];
+
+            if (student && student.password.toUpperCase() === passwordInput.toUpperCase()) {
+                loggedInStudent = student;
+                showDashboard(student);
+                errorMessage.classList.add('hidden');
+            } else {
+                errorMessage.classList.remove('hidden');
+                console.error("Login Gagal: Username atau Password Salah");
+            }
+        }
+
+        // --- Fungsi Tampilkan Dashboard ---
+        function showDashboard(student) {
+            // Update data di dashboard
+            document.getElementById('display-name').textContent = student.username;
+            document.getElementById('display-class').textContent = student.kelas;
+            document.getElementById('display-score').textContent = student.score;
+            document.getElementById('display-status').textContent = student.keterangan;
+
+            const statusBox = document.getElementById('keterangan-box');
+            statusBox.classList.remove('border-red-500', 'border-green-500', 'bg-red-50', 'bg-green-50');
+
+            if (student.keterangan === 'LULUS') {
+                statusBox.classList.add('border-green-500', 'bg-green-50');
+                document.getElementById('display-status').classList.add('text-green-700');
+                document.getElementById('display-status').classList.remove('text-red-700');
+            } else {
+                statusBox.classList.add('border-red-500', 'bg-red-50');
+                document.getElementById('display-status').classList.add('text-red-700');
+                document.getElementById('display-status').classList.remove('text-green-700');
+            }
+
+            // Tampilkan dashboard dan sembunyikan login
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('dashboard-page').classList.remove('hidden');
+        }
+
+        // --- Fungsi Logout ---
+        function handleLogout() {
+            loggedInStudent = null;
+            document.getElementById('login-page').classList.remove('hidden');
+            document.getElementById('dashboard-page').classList.add('hidden');
+            // Bersihkan field login
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // --- Fungsi Print ---
+        function handlePrint() {
+            window.print();
+        }
+
+        // --- Fungsi Bantuan/Help ---
+        function showHelp() {
+            document.getElementById('help-modal').classList.remove('hidden');
+        }
+
+        function hideHelp() {
+            document.getElementById('help-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
